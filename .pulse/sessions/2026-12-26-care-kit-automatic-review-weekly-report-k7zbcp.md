@@ -17,10 +17,10 @@ prs:
 Care kit: automatic review, weekly report, and verify and weekly-care skills
 
 ## Next
-- Push the branch, open the draft pull request, create the labels review and weekly-care
+- The owner merges pull request 19
 
 ## Needs Temitope
-- Add the Actions secret CLAUDE_CODE_OAUTH_TOKEN (made with claude setup-token); without it the review is skipped
+
 
 ## Blockers
 
