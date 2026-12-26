@@ -31,9 +31,16 @@ describe("the staff role of a signed-in administrator", () => {
     await expect(read()).resolves.toBe(role);
   });
 
+  it.each(["42703", "PGRST204"])("is the most limited one while the role column does not exist: %s", async (code) => {
+    harness.answer = { data: null, error: { code, message: "no such column" } };
+    await expect(read()).resolves.toBe("workshop");
+    await expect(staffCan("staff-1", "finance.view")).resolves.toBe(false);
+    await expect(staffCan("staff-1", "staff.manage")).resolves.toBe(false);
+    await expect(requireStaffAction("finance.edit")).rejects.toBeInstanceOf(StaffPermissionError);
+  });
+
   const unreadable: Array<[string, typeof harness.answer]> = [
     ["the database answers with an error", { data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } }],
-    ["the column is not in the schema cache", { data: null, error: { code: "PGRST204", message: "not found in the schema cache" } }],
     ["there is no profile", { data: null, error: null }],
     ["the role is empty", { data: { staff_role: null }, error: null }],
     ["the role is one this version does not know", { data: { staff_role: "superuser" }, error: null }],

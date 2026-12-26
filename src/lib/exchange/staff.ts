@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeAdminReturnTo } from "@/lib/auth/mfa";
 import { can, isStaffRole, type ExchangePermission, type StaffRole } from "@/lib/exchange/permissions";
+import { isMissingSchemaError } from "@/lib/exchange/schema";
 import { createAdminClient, getAdminUser } from "@/lib/supabase/server";
 
 export type StaffContext = {
@@ -23,9 +24,14 @@ export class StaffPermissionError extends Error {
   }
 }
 
-/** Role for a signed-in administrator, as stored. Anything else is refused with a StaffPermissionError, never assumed. */
+/**
+ * Role for a signed-in administrator, as stored. A database without the role column yet (a fresh preview or a restore)
+ * gives everybody the most limited role, so the admin still opens. Anything else that cannot be read is refused with a
+ * StaffPermissionError (DECISIONS D23).
+ */
 export async function getStaffRole(client: NonNullable<ReturnType<typeof createAdminClient>>, userId: string): Promise<StaffRole> {
   const { data, error } = await client.from("admin_profiles").select("staff_role").eq("user_id", userId).maybeSingle();
+  if (isMissingSchemaError(error)) return "workshop";
   if (error || !data || !isStaffRole(data.staff_role)) throw new StaffPermissionError(STAFF_ROLE_UNREADABLE);
   return data.staff_role;
 }
