@@ -14,5 +14,7 @@ export default defineConfig([
     "**/.wrangler-dry-run/**",
     // Agent worktrees are separate checkouts, linted in their own directories.
     ".claude/**",
+    // The Vitalos care kit's script: the same file in every project, plain CommonJS.
+    "scripts/page_speed.cjs",
   ]),
 ]);

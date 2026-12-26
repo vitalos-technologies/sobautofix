@@ -1,0 +1,40 @@
+{
+ "about": "The weekly report (scripts/weekly_care.py). `project` is all it knows about this repository; an empty list switches a check off. `looked_at` is what the scans have shown and a person has looked at: `tool:rule:path` and how many; more than that number, or anything not here, is new. When one is fixed, take its line out. `site` is only https:// because the pages are on two hosts.",
+ "project": {
+  "workflow": "ci.yml",
+  "not_tests": [],
+  "kinds": [["full", ["verify", "database-tests", "browser-tests", "lighthouse"]]],
+  "quick": {"kind": "full", "minutes": 12},
+  "code": ["src", "scripts", "workers"],
+  "python": ["scripts"],
+  "unused": {"look_in": [], "callers": []},
+  "commands": {
+   "security": [["Node packages the site runs on", "npx --yes pnpm@10.12.1 audit --prod --audit-level high"]],
+   "dead-code": [["Unused files and packages", "npx --yes pnpm@10.12.1 install --frozen-lockfile --ignore-scripts >/dev/null && INTEGRATION_SUPABASE_URL=http://127.0.0.1:54321 INTEGRATION_SUPABASE_PUBLISHABLE_KEY=none INTEGRATION_SUPABASE_SECRET_KEY=none npx --yes knip@5 --no-progress --include files,dependencies"]]
+  },
+  "site": "https://",
+  "cookies": {},
+  "main_content_seconds": 2.0,
+  "pages": [
+   ["Home", "sobautofix.com/", 0],
+   ["Diagnostics", "sobautofix.com/diagnostics", 0],
+   ["Mobile mechanic", "sobautofix.com/services/mobile-specialist/mobile-mechanic", 0],
+   ["Exchange home", "exchange.sobautofix.com/", 0],
+   ["Used cars", "exchange.sobautofix.com/cars", 0]
+  ],
+  "runbook": ".claude/skills/weekly-care/SKILL.md"
+ },
+ "rules_not_used": {},
+ "looked_at": [
+  {
+   "on": "26 Dec 2026",
+   "why": "Actions named by a version tag, not a fixed commit, in the test jobs: they hold no secret and may only read a public repository. Pin them when one is next changed.",
+   "found": {"zizmor:unpinned-uses:ci.yml": 5}
+  },
+  {
+   "on": "26 Dec 2026",
+   "why": "The checkout leaves the job's own short-lived GitHub token in the working copy. None of these jobs uploads its working copy, and the token ends with the job.",
+   "found": {"zizmor:artipacked:ci.yml": 4, "zizmor:artipacked:preview-deploy.yml": 1, "zizmor:artipacked:supabase-migrate.yml": 1}
+  }
+ ]
+}
