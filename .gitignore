@@ -42,3 +42,8 @@ Thumbs.db
 .env.sentry-build-plugin
 supabase/.branches/
 .claude/worktrees/
+
+# the weekly care report's working files
+/care/
+/.cache/
+__pycache__/

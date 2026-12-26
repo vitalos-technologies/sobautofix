@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "scripts/exchange-local-seed.mjs",
+    "scripts/page_speed.cjs",
+    ".claude/skills/verify/look.cjs"
+  ],
+  "vitest": { "config": ["vitest.config.ts", "vitest.integration.config.ts"] },
+  "ignoreDependencies": ["supabase"]
+}
