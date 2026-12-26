@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeAdminReturnTo } from "@/lib/auth/mfa";
 import { can, isStaffRole, type ExchangePermission, type StaffRole } from "@/lib/exchange/permissions";
+import { isMissingSchemaError } from "@/lib/exchange/schema";
 import { createAdminClient, getAdminUser } from "@/lib/supabase/server";
 
 export type StaffContext = {
@@ -14,6 +15,8 @@ export type StaffContext = {
   client: NonNullable<ReturnType<typeof createAdminClient>>;
 };
 
+export const STAFF_ROLE_UNREADABLE = "Your staff access could not be checked. Try again in a moment.";
+
 export class StaffPermissionError extends Error {
   constructor(message = "You do not have permission to do that.") {
     super(message);
@@ -21,11 +24,16 @@ export class StaffPermissionError extends Error {
   }
 }
 
-/** Role for a signed-in administrator. Defaults to owner while the role column does not exist yet. */
+/**
+ * Role for a signed-in administrator, as stored. A database without the role column yet (a fresh preview or a restore)
+ * gives everybody the most limited role, so the admin still opens. Anything else that cannot be read is refused with a
+ * StaffPermissionError (DECISIONS D23).
+ */
 export async function getStaffRole(client: NonNullable<ReturnType<typeof createAdminClient>>, userId: string): Promise<StaffRole> {
   const { data, error } = await client.from("admin_profiles").select("staff_role").eq("user_id", userId).maybeSingle();
-  if (error || !data) return "owner";
-  return isStaffRole(data.staff_role) ? data.staff_role : "owner";
+  if (isMissingSchemaError(error)) return "workshop";
+  if (error || !data || !isStaffRole(data.staff_role)) throw new StaffPermissionError(STAFF_ROLE_UNREADABLE);
+  return data.staff_role;
 }
 
 async function loadStaff(): Promise<StaffContext | null> {
@@ -75,12 +83,30 @@ export async function requireStaffAction(permission: ExchangePermission): Promis
 /** Whether a signed-in administrator's staff role includes a permission. */
 export async function staffCan(userId: string, permission: ExchangePermission) {
   const client = createAdminClient();
-  return Boolean(client) && can(await getStaffRole(client!, userId), permission);
+  if (!client) return false;
+  const role = await readableRole(getStaffRole(client, userId));
+  return role !== null && can(role, permission);
+}
+
+/** Null when the role was refused, for callers that answer with a status or a message. Other errors still surface. */
+async function readableRole<T>(reading: Promise<T>): Promise<T | null> {
+  try {
+    return await reading;
+  } catch (error) {
+    if (error instanceof StaffPermissionError) return null;
+    throw error;
+  }
 }
 
 /** For route handlers that must answer with a status code instead of redirecting. */
 export async function getStaffForRoute(permission: ExchangePermission) {
-  const staff = await loadStaff();
+  let staff: StaffContext | null;
+  try {
+    staff = await loadStaff();
+  } catch (error) {
+    if (error instanceof StaffPermissionError) return { staff: null, status: 403 as const };
+    throw error;
+  }
   if (!staff) return { staff: null, status: 401 as const };
   if (!staff.can(permission)) return { staff: null, status: 403 as const };
   return { staff, status: 200 as const };
