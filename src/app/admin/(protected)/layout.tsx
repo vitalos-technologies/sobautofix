@@ -16,7 +16,7 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
   const client = createAdminClient();
   const [notifications, role] = await Promise.all([
     getAdminNotificationSummary(),
-    client ? getStaffRole(client, admin.user.id) : Promise.resolve("owner" as const),
+    client ? getStaffRole(client, admin.user.id) : Promise.resolve("workshop" as const),
   ]);
   return <AdminShell displayName={admin.profile.display_name} notificationCount={notifications.count} role={role}>{children}</AdminShell>;
 }

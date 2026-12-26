@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { can, type ExchangePermission } from "@/lib/exchange/permissions";
-import { getStaffRole } from "@/lib/exchange/staff";
+import { getStaffRole, StaffPermissionError } from "@/lib/exchange/staff";
 import { createAdminClient, getAdminUser } from "@/lib/supabase/server";
 
 const entitySchema = z.enum(["enquiries", "bookings", "invoices", "inventory", "news", "media", "reviews", "offers", "catalogue_systems", "catalogue_services"]);
@@ -47,7 +47,13 @@ export async function manageTrashAction(formData: FormData): Promise<TrashAction
   // access); removing or restoring stock changes what is for sale, so it needs
   // the publishing permission. Restoring and deleting forever happen in Trash,
   // which is a content.manage area. Enquiries and bookings are open to all staff.
-  const role = await getStaffRole(service, admin.user.id);
+  let role: Awaited<ReturnType<typeof getStaffRole>>;
+  try {
+    role = await getStaffRole(service, admin.user.id);
+  } catch (error) {
+    if (error instanceof StaffPermissionError) return { success: false, message: error.message };
+    throw error;
+  }
   const needed = trashPermissions[parsed.data.entity];
   if (needed && !can(role, needed)) {
     return { success: false, message: parsed.data.entity === "inventory" ? "You do not have permission to remove or restore stock." : "Your staff role cannot change these items." };
