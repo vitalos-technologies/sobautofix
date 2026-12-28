@@ -7,6 +7,7 @@ import {
   type ExchangePrivateSettings,
   type ExchangePublicSettings,
 } from "@/config/exchange";
+import { applySalesWording } from "@/lib/exchange/sales-wording";
 import { getSiteSettings } from "@/lib/settings/repository";
 import { createAdminClient } from "@/lib/supabase/server";
 
@@ -43,7 +44,7 @@ export function mergeSettings<T extends Record<string, unknown>>(defaults: T, st
  */
 export const getExchangeSettings = cache(async (): Promise<ResolvedExchangeSettings> => {
   const [site, stored] = await Promise.all([getSiteSettings(), readSettingsRow("exchange_settings")]);
-  const merged = mergeSettings(exchangePublicDefaults, stored);
+  const merged = applySalesWording(mergeSettings(exchangePublicDefaults, stored));
   return {
     ...merged,
     phone: merged.phone || site.phone,
