@@ -25,11 +25,25 @@ export function InfoHero({ eyebrow, title, intro, photo, children }: { eyebrow: 
   );
 }
 
+/** A short line without closing punctuation, such as "Your deposit": staff type headings of a policy this way. */
+export function isHeadingLine(line: string) {
+  return line.trim().length <= 70 && /[\p{L}\p{N})]$/u.test(line.trim()) && !/^[-•*]/.test(line.trim());
+}
+
 /** Settings copy split into paragraphs; NOT_PUBLISHED_COPY when staff have not published any. */
-export function SettingsCopy({ value, className }: { value?: string; className?: string }) {
+export function SettingsCopy({ value, className, headings = false }: { value?: string; className?: string; headings?: boolean }) {
   const text = value?.trim();
   if (!text) return <p className={cn("rounded-2xl border border-dashed border-[#C9D3E0] bg-white px-4 py-3 text-[#5B6575]", className)}>{NOT_PUBLISHED_COPY}</p>;
-  return <div className={cn("space-y-3", className)}>{text.split(/\n{2,}|\r?\n/).filter((part) => part.trim()).map((part) => <p key={part}>{part}</p>)}</div>;
+  const parts = text.split(/\n{2,}|\r?\n/).filter((part) => part.trim());
+  return (
+    <div className={cn("space-y-3", className)}>
+      {parts.map((part, index) =>
+        headings && index < parts.length - 1 && isHeadingLine(part)
+          ? <h2 key={part} className="pt-4 text-[20px] leading-7 font-bold text-[#0B1220]">{part}</h2>
+          : <p key={part}>{part}</p>,
+      )}
+    </div>
+  );
 }
 
 export function InfoSection({ id, title, icon, children }: { id: string; title: string; icon?: ReactNode; children: ReactNode }) {

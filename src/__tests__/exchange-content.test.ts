@@ -1,9 +1,11 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { isHeadingLine } from "@/components/exchange/info";
 import { exchangePublicDefaults, NOT_PUBLISHED_COPY } from "@/config/exchange";
 import { analyticsEvents, sanitizeAnalyticsProperties } from "@/lib/analytics/events";
 import { guardExchangeContent } from "@/lib/content-guard";
+import { applySalesWording, salesWording, wordingFingerprint } from "@/lib/exchange/sales-wording";
 import { buildRobotsTxt, buildSitemapXml } from "@/lib/exchange/public/seo";
 import { renderSellerSubmissionReceived, renderVehicleEnquiryReceived } from "@/lib/email/templates/exchange";
 
@@ -31,15 +33,34 @@ describe("exchange customer copy", () => {
   });
 
   it("refuses refunds for a change of mind without denying anybody's legal rights", () => {
-    const wording = readFileSync(join(process.cwd(), "supabase/migrations/20261228160000_vehicle_sales_wording.sql"), "utf8").split("$copy$").filter((_, index) => index % 2 === 1);
-    expect(wording).toHaveLength(4);
+    const wording = Object.values(salesWording);
     expect(guardExchangeContent(wording)).toEqual({ safe: true });
-    const [terms, reservations] = wording;
-    for (const text of [terms, reservations]) expect(text).toMatch(/takes? away the rights the law gives you/);
+    for (const text of [salesWording.vehicleSalesTerms, salesWording.reservations]) expect(text).toMatch(/takes? away the rights the law gives you/);
     // a notice that refuses every refund is unlawful, and so is "sold as seen" to a consumer
     for (const text of wording) expect(text).not.toMatch(/sold as seen|no refunds?(\.|$)|never refund|under any circumstances/im);
     // each line is a paragraph with its own text as its key (SettingsCopy)
     for (const text of wording) expect(new Set(text.split("\n")).size).toBe(text.split("\n").length);
+  });
+
+  it("shows the headings of a policy as headings", () => {
+    const lines = salesWording.reservations.split("\n");
+    expect(lines.filter(isHeadingLine)).toEqual(["While it is reserved", "Your deposit", "If you change your mind", "If we cannot sell you the car", "When the reservation ends", "Your legal rights"]);
+    expect(isHeadingLine("- a point in a list")).toBe(false);
+  });
+
+  it("replaces only the texts published before, never what staff save or leave empty", () => {
+    const before = "We refund  your deposit.\r\n\r\nAsk us.";
+    const print = wordingFingerprint("We refund your deposit.\nAsk us.\n");
+    const superseded = { vehicleSalesTerms: print, reservations: print, warrantyInformation: print, afterSales: print };
+    const stored = { ...exchangePublicDefaults, warrantyInformation: before, afterSales: "Written by staff.", policies: { ...exchangePublicDefaults.policies, vehicleSalesTerms: before, complaints: before } };
+    const shown = applySalesWording(stored, superseded);
+    expect(shown.warrantyInformation).toBe(salesWording.warrantyInformation);
+    expect(shown.policies.vehicleSalesTerms).toBe(salesWording.vehicleSalesTerms);
+    expect(shown.afterSales).toBe("Written by staff.");
+    expect(shown.policies.reservations).toBe("");
+    expect(shown.policies.complaints).toBe(before);
+    // once staff save the new texts, they are left alone
+    expect(applySalesWording(shown)).toEqual(shown);
   });
 
   it("only shows a response-time promise that staff have set", () => {

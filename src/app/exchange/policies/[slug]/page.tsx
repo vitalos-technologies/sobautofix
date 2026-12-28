@@ -28,7 +28,7 @@ export default async function PolicyPage({ params }: Props) {
     <>
       <InfoHero eyebrow="Policy" title={page.title} />
       <Container className="max-w-3xl py-10 text-[16px] leading-7 text-[#344054]">
-        <SettingsCopy value={settings.policies[page.key]} />
+        <SettingsCopy value={settings.policies[page.key]} headings />
         <p className="mt-8"><a href={exchangeHref(base, "/policies")} className={linkClass}>All policies</a></p>
       </Container>
     </>

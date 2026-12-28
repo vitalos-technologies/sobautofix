@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { exchangePolicyPages, exchangePrivateDefaults, exchangePublicDefaults, type ExchangePrivateSettings, type ExchangePublicSettings } from "@/config/exchange";
+import { applySalesWording } from "@/lib/exchange/sales-wording";
 import { mergeSettings } from "@/lib/exchange/settings";
 import { auditStaffAction, type StaffContext } from "@/lib/exchange/staff";
 import { assertCan, fieldError, guardCopy, must, requiredInt } from "./core";
@@ -13,7 +14,7 @@ export async function loadSettingsForEdit(staff: StaffContext) {
     staff.client.from("exchange_private_settings").select("value,updated_at").eq("id", true).maybeSingle(),
   ]);
   return {
-    publicSettings: mergeSettings(exchangePublicDefaults, publicRow.data?.value) as ExchangePublicSettings,
+    publicSettings: applySalesWording(mergeSettings(exchangePublicDefaults, publicRow.data?.value) as ExchangePublicSettings),
     privateSettings: mergeSettings(exchangePrivateDefaults, privateRow.data?.value) as ExchangePrivateSettings,
     publicUpdatedAt: (publicRow.data?.updated_at as string | undefined) || null,
     privateUpdatedAt: (privateRow.data?.updated_at as string | undefined) || null,
