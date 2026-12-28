@@ -30,6 +30,18 @@ describe("exchange customer copy", () => {
     }
   });
 
+  it("refuses refunds for a change of mind without denying anybody's legal rights", () => {
+    const wording = readFileSync(join(process.cwd(), "supabase/migrations/20261228160000_vehicle_sales_wording.sql"), "utf8").split("$copy$").filter((_, index) => index % 2 === 1);
+    expect(wording).toHaveLength(4);
+    expect(guardExchangeContent(wording)).toEqual({ safe: true });
+    const [terms, reservations] = wording;
+    for (const text of [terms, reservations]) expect(text).toMatch(/takes? away the rights the law gives you/);
+    // a notice that refuses every refund is unlawful, and so is "sold as seen" to a consumer
+    for (const text of wording) expect(text).not.toMatch(/sold as seen|no refunds?(\.|$)|never refund|under any circumstances/im);
+    // each line is a paragraph with its own text as its key (SettingsCopy)
+    for (const text of wording) expect(new Set(text.split("\n")).size).toBe(text.split("\n").length);
+  });
+
   it("only shows a response-time promise that staff have set", () => {
     const base = { exchangeName: "SOB Auto Exchange", exchangeUrl: "https://exchange.example", submissionId: "s", reference: "SELL-1", kind: "sell" as const, customerName: "Sam", phone: "0700", preferredContact: "phone", vehicleSummary: "2016 Peugeot 208", photoCount: 0 };
     expect(renderSellerSubmissionReceived(base).text).not.toMatch(/within|working day|hours/i);

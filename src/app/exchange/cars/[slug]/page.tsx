@@ -243,7 +243,7 @@ export default async function VehiclePage({ params }: Props) {
               <p className="mt-2">
                 {vehicle.warranty?.available
                   ? vehicle.warranty.description || "A warranty is available on this car. Ask us for the exact terms before you buy."
-                  : "No warranty is listed for this car. Ask us before you buy if you would like to know whether any cover can be arranged."}
+                  : "This car is sold without a warranty. Please check it carefully before you pay."}
               </p>
               <div className="mt-4 flex gap-3 rounded-2xl bg-[#F3F5F8] p-4">
                 <ShieldCheck size={20} aria-hidden="true" className="mt-1 shrink-0 text-[#1462C4]" />
