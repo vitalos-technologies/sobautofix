@@ -24,7 +24,7 @@ export function useConsent(): Consent | null {
   try { return stored ? JSON.parse(stored) as Consent : null; } catch { return null; }
 }
 
-export function ConsentManager() {
+export function ConsentManager({ cookiesHref = "/cookies" }: { cookiesHref?: string }) {
   const consent = useConsent();
 
   function choose(value: Consent) {
@@ -45,7 +45,7 @@ export function ConsentManager() {
           <div className="mt-4 flex flex-wrap gap-3">
             <Button onClick={() => choose({ analytics: true, functional: true })}>Accept optional cookies</Button>
             <Button onClick={() => choose({ analytics: false, functional: false })} variant="secondary" className="border-[#1974E2]/35 text-[#1446A5] hover:bg-[#EAF3FF]">Essential only</Button>
-            <ButtonLink href="/cookies" variant="ghost">Learn about cookie choices</ButtonLink>
+            <ButtonLink href={cookiesHref} variant="ghost">Learn about cookie choices</ButtonLink>
           </div>
         </section>
       )}

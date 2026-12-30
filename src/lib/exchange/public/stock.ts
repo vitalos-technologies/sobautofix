@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { keepBriefly } from "@/lib/exchange/public/keep";
 import { isPublicDeliveryListing, isSoldPageExpired, isVisibleOnSalesPage } from "@/lib/sales/policy";
 import { mapVehicle, type SaleVehicleRow } from "@/lib/sales/repository";
 import { createPublicClient } from "@/lib/supabase/server";
@@ -26,6 +27,7 @@ async function queryStock(statuses: SaleVehicle["status"][]): Promise<StockResul
     .limit(500);
   if (error) {
     // Missing schema or a database outage: a calm "temporarily unavailable" state, never a raw error.
+    await keepBriefly();
     return { vehicles: [], unavailable: true };
   }
   const vehicles = ((data || []) as SaleVehicleRow[]).map(mapVehicle).filter((vehicle) => isPublicDeliveryListing(vehicle) && isVisibleOnSalesPage(vehicle));
@@ -61,7 +63,10 @@ export const getExchangeVehicle = cache(async (slug: string): Promise<VehicleLoo
   const client = createPublicClient();
   if (!client) return { vehicle: null, unavailable: true };
   const { data, error } = await client.from("sale_vehicles").select(selectColumns).eq("slug", slug).is("deleted_at", null).maybeSingle();
-  if (error) return { vehicle: null, unavailable: true };
+  if (error) {
+    await keepBriefly();
+    return { vehicle: null, unavailable: true };
+  }
   if (!data) return { vehicle: null, unavailable: false };
   const vehicle = mapVehicle(data as SaleVehicleRow);
   if (!isPublicDeliveryListing(vehicle)) return { vehicle: null, unavailable: false };

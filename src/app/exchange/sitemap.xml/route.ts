@@ -6,7 +6,7 @@ import { getExchangeSettings } from "@/lib/exchange/settings";
 
 // Served at exchange.sobautofix.com/sitemap.xml through the proxy rewrite.
 // Exchange-host URLs only; the main site's sitemap is unchanged.
-// Rendered per request (cached briefly by the CDN header below) so stock is never frozen at build time.
+// Rendered per request (kept for 15 minutes by the CDN header below) so stock is never frozen at build time.
 export const dynamic = "force-dynamic";
 
 export async function GET() {
@@ -22,5 +22,5 @@ export async function GET() {
     ...exchangePolicyPages.filter((page) => settings.policies[page.key]?.trim()).map((page) => ({ url: exchangeCanonical(`/policies/${page.slug}`), priority: 0.3 })),
     ...stock.vehicles.filter((vehicle) => vehicle.status === "available" || vehicle.status === "reserved").map((vehicle) => ({ url: exchangeCanonical(`/cars/${vehicle.slug}`), lastModified: vehicle.updatedAt, priority: 0.8 })),
   ];
-  return new Response(buildSitemapXml(pages), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=900" } });
+  return new Response(buildSitemapXml(pages), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=900, s-maxage=900" } });
 }

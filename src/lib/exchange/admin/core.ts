@@ -153,11 +153,10 @@ export function revalidateExchangeAdmin() {
 }
 
 export function revalidatePublicStock(slug?: string | null) {
-  for (const path of ["/exchange", "/exchange/cars", "/exchange/cars/sold", "/exchange/sitemap.xml", "/cars-for-sale", "/sitemap.xml"]) revalidatePath(path);
-  if (slug) {
-    revalidatePath(`/exchange/cars/${slug}`);
-    revalidatePath(`/cars-for-sale/${slug}`);
-  }
+  // Every exchange page, not only the car's own: its price and "sold" also show on the home page and beside similar cars.
+  revalidatePath("/exchange", "layout");
+  for (const path of ["/exchange/sitemap.xml", "/cars-for-sale", "/sitemap.xml"]) revalidatePath(path);
+  if (slug) revalidatePath(`/cars-for-sale/${slug}`);
 }
 
 // ---------------------------------------------------------------------------

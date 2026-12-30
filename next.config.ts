@@ -12,7 +12,6 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   experimental: {
-    inlineCss: true,
     serverActions: {
       bodySizeLimit: "36mb",
     },

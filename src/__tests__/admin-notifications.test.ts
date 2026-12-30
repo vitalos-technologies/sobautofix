@@ -17,6 +17,9 @@ describe("admin notifications", () => {
     expect(source).toContain('fetch("/api/admin/notifications/count"');
     expect(source).toContain("window.setInterval");
     expect(source).toContain("notificationCount={liveNotificationCount}");
+    // Every call is a function run on Vercel: at least a minute apart, and none from a tab nobody is looking at.
+    expect(Number(source.match(/refreshNotificationCount\(\); \}, ([\d_]+)\)/)?.[1]?.replaceAll("_", ""))).toBeGreaterThanOrEqual(60_000);
+    expect(source).toContain('document.visibilityState !== "visible"');
   });
 
   it("shows booking alerts in the notification centre and acknowledges them on open", () => {

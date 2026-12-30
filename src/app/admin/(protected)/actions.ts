@@ -376,7 +376,7 @@ export async function uploadSaleVehicleImage(formData: FormData) {
     throw new Error("Vehicle image could not be saved");
   }
   await audit(client, auth.user.id, "upload", "sale_vehicle_image", data.id, { vehicleId, path });
-  revalidatePath(`/admin/inventory/${vehicleId}`); revalidatePath(`/cars-for-sale/${vehicle.slug}`); revalidatePath("/cars-for-sale");
+  revalidatePath(`/admin/inventory/${vehicleId}`); revalidatePublicStock(vehicle.slug);
 }
 
 export async function updateSaleVehicleImage(formData: FormData) {
@@ -388,7 +388,7 @@ export async function updateSaleVehicleImage(formData: FormData) {
   const { data } = await client.from("sale_vehicle_images").update({ position: parsed.position, alt_text: parsed.alt }).eq("id", parsed.id).eq("sale_vehicle_id", parsed.vehicleId).select("id").single();
   if (!data) throw new Error("Vehicle image could not be updated");
   await audit(client, auth.user.id, "update", "sale_vehicle_image", parsed.id, { position: parsed.position });
-  revalidatePath(`/admin/inventory/${parsed.vehicleId}`); revalidatePath("/cars-for-sale", "layout");
+  revalidatePath(`/admin/inventory/${parsed.vehicleId}`); revalidatePath("/cars-for-sale", "layout"); revalidatePublicStock();
 }
 
 export async function deleteSaleVehicleImage(formData: FormData) {
@@ -403,7 +403,7 @@ export async function deleteSaleVehicleImage(formData: FormData) {
   if (storageError) throw new Error("Vehicle image could not be removed");
   await client.from("sale_vehicle_images").delete().eq("id", id).eq("sale_vehicle_id", vehicleId);
   await audit(client, auth.user.id, "delete", "sale_vehicle_image", id, { vehicleId, path: data.object_path });
-  revalidatePath(`/admin/inventory/${vehicleId}`); revalidatePath("/cars-for-sale", "layout");
+  revalidatePath(`/admin/inventory/${vehicleId}`); revalidatePath("/cars-for-sale", "layout"); revalidatePublicStock();
 }
 
 export async function uploadMedia(formData: FormData) {
@@ -507,7 +507,7 @@ export async function syncGoogleReviews(_: ReviewSyncState, formData: FormData):
       synced += 1;
     }
     await audit(client, auth.user.id, "sync", "reviews", placeId, { count: synced });
-    for (const path of ["/admin/reviews", "/reviews", "/", "/contact", "/about", "/cars-for-sale", "/news"]) revalidatePath(path);
+    for (const path of ["/admin/reviews", "/reviews", "/", "/contact", "/about", "/cars-for-sale", "/news", "/exchange"]) revalidatePath(path);
     revalidatePath("/sitemap.xml");
     return { status: "success", message: synced ? `${synced} Google ${synced === 1 ? "review" : "reviews"} synced. New reviews remain hidden until published.` : "Google returned no eligible reviews for this place." };
   } catch {
@@ -515,7 +515,7 @@ export async function syncGoogleReviews(_: ReviewSyncState, formData: FormData):
   }
 }
 
-export async function toggleReview(formData: FormData) { const { auth, client } = await requireAdmin("content.manage"); const id = z.string().uuid().parse(formData.get("id")); const visible = formData.get("visible") === "true"; const { data } = await client.from("reviews").select("text").eq("id", id).single(); if (visible) assertCustomerFacingContent(data?.text || ""); await client.from("reviews").update({ visible }).eq("id", id); await audit(client, auth.user.id, visible ? "publish" : "unpublish", "review", id); for (const path of ["/admin/reviews", "/reviews", "/", "/contact", "/about", "/cars-for-sale", "/news"]) revalidatePath(path); revalidatePath("/sitemap.xml"); }
+export async function toggleReview(formData: FormData) { const { auth, client } = await requireAdmin("content.manage"); const id = z.string().uuid().parse(formData.get("id")); const visible = formData.get("visible") === "true"; const { data } = await client.from("reviews").select("text").eq("id", id).single(); if (visible) assertCustomerFacingContent(data?.text || ""); await client.from("reviews").update({ visible }).eq("id", id); await audit(client, auth.user.id, visible ? "publish" : "unpublish", "review", id); for (const path of ["/admin/reviews", "/reviews", "/", "/contact", "/about", "/cars-for-sale", "/news", "/exchange"]) revalidatePath(path); revalidatePath("/sitemap.xml"); }
 
 export async function saveSettings(formData: FormData) {
   const { auth, client } = await requireAdmin("site.manage");
