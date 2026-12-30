@@ -89,6 +89,13 @@ async function protectAdmin(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const challengeAllowed = pathname === "/admin/mfa" || pathname.startsWith("/admin/mfa/");
   const publicAdminRoute = pathname === "/admin/login" || pathname.startsWith("/admin/forgot-password") || pathname.startsWith("/admin/reset-password");
+  // Nobody is signed in: go to the sign-in page from here. The page would do the same, but only after building itself.
+  // Reads only: a form posted after the session ran out is still answered by its own action.
+  if (!user && (request.method === "GET" || request.method === "HEAD") && pathname.startsWith("/admin") && !publicAdminRoute) {
+    const redirectResponse = NextResponse.redirect(new URL("/admin/login", request.nextUrl));
+    response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
+    return redirectResponse;
+  }
   if (user && pathname.startsWith("/admin") && !challengeAllowed && !publicAdminRoute) {
     const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -119,9 +126,25 @@ async function protectAdmin(request: NextRequest) {
   return response;
 }
 
+// On Vercel this file runs as a function of its own, once for every address it matches, and that costs processor time even
+// when the page itself is ready-made. So it is asked only where it has something to do: the staff area, the old exchange
+// addresses, and the exchange's own address. An ordinary page of the workshop site doesn't pass through here.
+// Next reads this when it builds, so everything in it has to be written out (no variables).
 export const config = {
-  // Every route except build assets: host routing for the exchange needs to
-  // see page, robots and sitemap requests. Admin protection still applies
-  // only to /admin and /auth (see proxy()).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/admin/:path*",
+    "/auth/:path*",
+    "/exchange/:path*",
+    "/cars-for-sale/:path*",
+    {
+      // exchange.sobautofix.com, and exchange.localhost in development. What isExchangeHostname() accepts by name.
+      source: "/((?!_next/static|_next/image|favicon.ico|api/|brand/|email/|monitoring).*)",
+      has: [{ type: "host", value: "exchange\\..*" }],
+    },
+    {
+      // A visitor who sends our own marker: proxy() drops it.
+      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      has: [{ type: "header", key: "x-exchange-host" }],
+    },
+  ],
 };

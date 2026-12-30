@@ -2,12 +2,16 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { requiredBookingVariables, requiredProductionVariables } from "@/lib/env";
 
-const vercel = JSON.parse(readFileSync("vercel.json", "utf8")) as { crons?: Array<{ path: string; schedule: string }> };
+const vercel = JSON.parse(readFileSync("vercel.json", "utf8")) as { regions?: string[]; crons?: Array<{ path: string; schedule: string }> };
 const envExample = readFileSync(".env.example", "utf8");
 
 describe("production deployment configuration", () => {
   it("uses only a daily retention cron on Vercel Hobby", () => {
     expect(vercel.crons).toEqual([{ path: "/api/cron/retention", schedule: "15 3 * * *" }]);
+  });
+
+  it("runs its functions in London, beside the database", () => {
+    expect(vercel.regions).toEqual(["lhr1"]);
   });
 
   it("uses the Supabase secret-key contract without the legacy variable", () => {

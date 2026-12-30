@@ -15,6 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { ...(await exchangeMetadata({ path: "/" })), applicationName: settings.name };
 }
 
+// Pages that don't depend on the address (home, sold cars, contact, policies) are kept for 15 minutes. A change made by staff
+// shows at once: revalidatePublicStock() and the settings actions clear them.
+export const revalidate = 900;
+
 export const viewport: Viewport = { themeColor: "#FFFFFF", viewportFit: "cover" };
 
 export default async function ExchangeLayout({ children }: Readonly<{ children: React.ReactNode }>) {

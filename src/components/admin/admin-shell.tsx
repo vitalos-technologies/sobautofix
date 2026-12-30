@@ -61,6 +61,7 @@ export function AdminShell({ children, displayName, notificationCount, role = "o
   const [liveNotificationCount, setLiveNotificationCount] = useState(notificationCount);
   const [serverNotificationCount, setServerNotificationCount] = useState(notificationCount);
   const notificationCountRef = useRef(notificationCount);
+  const lastCountRef = useRef(0);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -72,7 +73,11 @@ export function AdminShell({ children, displayName, notificationCount, role = "o
   useEffect(() => {
     let cancelled = false;
 
+    // Only a tab somebody is looking at asks, and not twice within ten seconds: opening a page, focus and
+    // visibilitychange often come together. A tab left open in the background asks nothing.
     async function refreshNotificationCount() {
+      if (document.visibilityState !== "visible" || Date.now() - lastCountRef.current < 10_000) return;
+      lastCountRef.current = Date.now();
       try {
         const response = await fetch("/api/admin/notifications/count", { cache: "no-store" });
         if (!response.ok) return;
@@ -87,11 +92,11 @@ export function AdminShell({ children, displayName, notificationCount, role = "o
     }
 
     function refreshWhenVisible() {
-      if (document.visibilityState === "visible") void refreshNotificationCount();
+      void refreshNotificationCount();
     }
 
     void refreshNotificationCount();
-    const timer = window.setInterval(() => { void refreshNotificationCount(); }, 20_000);
+    const timer = window.setInterval(() => { void refreshNotificationCount(); }, 60_000);
     window.addEventListener("focus", refreshWhenVisible);
     document.addEventListener("visibilitychange", refreshWhenVisible);
     return () => {

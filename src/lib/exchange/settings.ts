@@ -7,6 +7,7 @@ import {
   type ExchangePrivateSettings,
   type ExchangePublicSettings,
 } from "@/config/exchange";
+import { keepBriefly } from "@/lib/exchange/public/keep";
 import { applySalesWording } from "@/lib/exchange/sales-wording";
 import { getSiteSettings } from "@/lib/settings/repository";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -87,7 +88,10 @@ async function readSettingsRow(table: "exchange_settings" | "exchange_private_se
   const admin = createAdminClient();
   if (!admin) return null;
   const { data, error } = await admin.from(table).select("value").eq("id", true).maybeSingle();
-  if (error) return null;
+  if (error) {
+    await keepBriefly();
+    return null;
+  }
   return data?.value ?? null;
 }
 

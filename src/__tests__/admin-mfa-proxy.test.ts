@@ -63,6 +63,23 @@ describe("admin MFA proxy enforcement", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
+  it("sends a signed-out visitor to the sign-in page without building the staff page", async () => {
+    harness.user = null;
+    for (const path of ["/admin", "/admin/bookings?status=new", "/admin/mfa"]) {
+      const response = await proxy(new NextRequest(`http://localhost${path}`));
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe("http://localhost/admin/login");
+    }
+  });
+
+  it("leaves the public staff pages and posted forms to answer for themselves when nobody is signed in", async () => {
+    harness.user = null;
+    for (const path of ["/admin/login", "/admin/forgot-password", "/admin/reset-password?code=x"]) {
+      expect((await proxy(new NextRequest(`http://localhost${path}`))).headers.get("location")).toBeNull();
+    }
+    expect((await proxy(new NextRequest("http://localhost/admin/bookings", { method: "POST" }))).headers.get("location")).toBeNull();
+  });
+
   it("does not redirect the challenge page into a loop", async () => {
     harness.assurance = { currentLevel: "aal1", nextLevel: "aal2" };
     const response = await proxy(new NextRequest("http://localhost/admin/mfa"));

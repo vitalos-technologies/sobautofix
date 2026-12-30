@@ -10,6 +10,10 @@ import { getExchangeSettings } from "@/lib/exchange/settings";
 
 type Props = { params: Promise<{ slug: string }> };
 
+export function generateStaticParams() {
+  return exchangePolicyPages.map((page) => ({ slug: page.slug }));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const page = exchangePolicyPages.find((candidate) => candidate.slug === slug);

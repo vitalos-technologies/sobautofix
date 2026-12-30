@@ -21,6 +21,15 @@ import type { SaleVehicle } from "@/types/domain";
 
 type Props = { params: Promise<{ slug: string }> };
 
+/**
+ * Each car's page is kept after its first visitor (revalidate in the layout). The one address made at build time is not a
+ * car: it is there for Next to see whether this page reads a request header. A preview does (getExchangeBase), so its cars
+ * are made for each visitor. With an empty list Next would not find out, and every car on a preview would fail.
+ */
+export function generateStaticParams() {
+  return [{ slug: "no-such-car" }];
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { vehicle } = await getExchangeVehicle(slug);
