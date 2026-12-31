@@ -338,16 +338,6 @@ function friendlyVehicleSaveError(error: unknown) {
   return "Vehicle could not be saved. Please try again.";
 }
 
-export async function setSaleVehicleSold(formData: FormData) {
-  // The quick sold toggle uses the same status service as Vehicle Buying &
-  // Selling: publishing permission, readiness, and no bypassing reservations.
-  const staff = await requireStaffAction("stock.publish");
-  const { id, sold } = z.object({ id: z.string().uuid(), sold: z.enum(["true", "false"]) }).parse(Object.fromEntries(formData));
-  const result = await changeStockStatus(staff, id, sold === "true" ? "sold" : "available", { source: "sold_toggle" });
-  revalidateSaleVehicle(result.slug);
-  revalidatePath(`/admin/exchange/stock/${id}`);
-}
-
 function revalidateSaleVehicle(slug: string) {
   revalidatePublicStock(slug);
   revalidatePath("/admin/exchange", "layout");
